@@ -1,28 +1,30 @@
-Customer Churn Analysis Using Machine Learning
 
-Project Overview
+# Customer Churn Prediction and Analysis
 
-This project focuses on predicting customer churn in the telecommunications industry using Machine Learning techniques.
+## Project Overview
 
-Customer churn refers to customers discontinuing the services of a company. The goal of this project is to analyze customer data, identify churn patterns, and build predictive models to help businesses understand customer retention.
+This project focuses on analyzing customer churn behavior using the IBM Telco Customer Churn dataset.
 
-Dataset
+Machine Learning techniques are used to predict whether a customer is likely to leave the company.
 
-- Dataset: IBM Telco Customer Churn
+Two classification algorithms are implemented and compared:
+
+- Logistic Regression
+- Random Forest Classifier
+
+The main objective is to identify customers at risk of leaving and help businesses understand customer retention patterns.
+
+## Dataset Information
+
+Dataset: IBM Telco Customer Churn
+
 - Total Records: 7,043
+- Total Features: 21
 - Target Variable: Churn
-- Features include:
-  - Gender
-  - Senior Citizen
-  - Partner
-  - Dependents
-  - Tenure
-  - Internet Service
-  - Contract
-  - Monthly Charges
-  - Total Charges
+- Churned Customers: 1,869
+- Non-Churned Customers: 5,174
 
-Technologies Used
+## Technologies Used
 
 - Python
 - Pandas
@@ -33,70 +35,124 @@ Technologies Used
 - SQL
 - Jupyter Notebook
 
-Machine Learning Models
+## Project Workflow
 
-Two classification algorithms are used:
+### 1. Data Loading
+Loaded the Telco Customer Churn dataset using Pandas.
 
-1. Logistic Regression
-2. Random Forest Classifier
+### 2. Exploratory Data Analysis
+Analyzed customer characteristics and churn distribution.
 
-Model Performance
+### 3. Data Cleaning
+- Removed duplicate records.
+- Handled missing values.
+- Converted TotalCharges into numeric format.
+- Encoded the target variable.
 
-The currently recorded test results are:
+### 4. Feature Engineering and Preprocessing
+- Separated numerical and categorical features.
+- Applied StandardScaler.
+- Applied OneHotEncoder.
+- Excluded customerID from model training.
 
-Model| Precision| Recall
-Logistic Regression| 0.5043| 0.7834
-Random Forest| 0.5752| 0.6444
+### 5. Model Training
 
-Logistic Regression achieves higher recall, while Random Forest achieves higher precision in the recorded results.
+Implemented two Machine Learning models:
 
-Project Workflow
+- Logistic Regression
+- Random Forest
 
-1. Data Collection
-2. Data Cleaning and Preprocessing
-3. Exploratory Data Analysis (EDA)
-4. Feature Engineering
-5. Model Training
-6. Model Evaluation
-7. Customer Churn Prediction
+### 6. Model Evaluation
 
-Project Files
+Models are evaluated using:
 
-- "customer_churn_analysis.ipynb" – Data analysis and machine learning notebook.
-- "train.py" – Python script for model training.
-- "customer_analysis.sql" – SQL-based customer analysis.
-- "requirements.txt" – Required Python libraries.
-- "model_comparison.csv" – Model performance comparison.
-- "logistic_regression_test_predictions.csv" – Logistic Regression predictions.
-- "random_forest_test_predictions.csv" – Random Forest predictions.
-- "WA_Fn-UseC_-Telco-Customer-Churn.csv" – Dataset.
-- ".gitignore" – Git ignored files configuration.
+- Accuracy
+- Precision
+- Recall
+- F1 Score
+- ROC-AUC
+- Confusion Matrix
+- ROC Curve
 
-Installation
+## Model Performance
 
-Install the required dependencies:
+The recorded experimental results are:
 
+| Metric | Logistic Regression | Random Forest |
+|---|---:|---:|
+| Accuracy | 0.74 | 0.78 |
+| Precision | 0.50 | 0.58 |
+| Recall | 0.78 | 0.64 |
+| F1 Score | 0.61 | 0.61 |
+| ROC-AUC | 0.84 | 0.83 |
+
+Note: Results may vary depending on preprocessing and library versions.
+
+## Key Findings
+
+- Month-to-month contract customers show higher churn.
+- Long-term contract customers show lower churn.
+- Customer tenure is an important factor to investigate.
+- Logistic Regression achieves higher churn recall.
+- Random Forest achieves higher churn precision.
+
+## Project Structure
+
+```text
+customer_churn_analysis/
+│
+├── WA_Fn-UseC_-Telco-Customer-Churn.csv
+├── customer_churn_analysis.ipynb
+├── train.py
+├── customer_analysis.sql
+├── README.md
+├── .gitignore
+│
+├── reports/
+└── models/
+```
+
+## How to Run the Project
+
+### Step 1: Clone Repository
+
+```bash
+git clone https://github.com/theashishmishra06/customer_churn_analysis.git
+```
+
+### Step 2: Install Dependencies
+
+```bash
 pip install -r requirements.txt
+```
 
-How to Run
+### Step 3: Run the Project
 
-1. Clone this repository.
-2. Install the required libraries.
-3. Keep the dataset CSV in the project directory.
-4. Run the training script:
-
+```bash
 python train.py
+```
 
-Alternatively, open "customer_churn_analysis.ipynb" using Jupyter Notebook and execute the cells.
+Alternatively, open the Jupyter Notebook and execute all cells.
 
-Conclusion
+## Expected Outputs
 
-This project demonstrates how Machine Learning can be used to analyze customer behavior and predict potential customer churn.
+- Model comparison report
+- Customer churn predictions
+- Confusion matrices
+- Classification reports
+- Trained Machine Learning models
 
-The comparison of Logistic Regression and Random Forest provides insights into different classification approaches and their performance.
+## Conclusion
 
-Author
+This project demonstrates how Machine Learning can be applied to customer churn prediction.
+
+The comparison between Logistic Regression and Random Forest highlights the importance of evaluating multiple performance metrics rather than relying only on accuracy.
+
+The predictions can support customer retention analysis, but actual retention improvements require business validation.
+
+## Author
 
 Ashish Mishra
 
 GitHub: https://github.com/theashishmishra06
+
