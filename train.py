@@ -188,6 +188,5 @@ print("\nTraining completed successfully!")
 print("Prediction files saved.")
 print("Model comparison saved.")
 print("Trained models saved.")
-
-if name == "main":
-main()
+if __name__ == "__main__":
+    main()
