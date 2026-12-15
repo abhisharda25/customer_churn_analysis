@@ -1,192 +1,238 @@
-"""
-Customer Churn Prediction
-Train Logistic Regression and Random Forest models.
-"""
+
+"""Customer Churn Prediction Project"""
 
 from pathlib import Path
-
 import joblib
 import numpy as np
 import pandas as pd
 
-from sklearn.base import clone
 from sklearn.compose import ColumnTransformer
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.impute import SimpleImputer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
-accuracy_score,
-precision_score,
-recall_score,
-f1_score,
-roc_auc_score
+    accuracy_score,
+    precision_score,
+    recall_score,
+    f1_score,
+    roc_auc_score,
+    classification_report,
+    confusion_matrix
 )
 from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-DATA_FILE = "WA_Fn-UseC_-Telco-Customer-Churn.csv"
-TARGET = "Churn"
-TEST_SIZE = 0.20
+BASE_DIR = Path(__file__).resolve().parent
+DATA_PATH = BASE_DIR / "WA_Fn-UseC_-Telco-Customer-Churn.csv"
+
 RANDOM_STATE = 42
+TEST_SIZE = 0.20
 
-def main():
 
-project_dir = Path(__file__).resolve().parent
-data_path = project_dir / DATA_FILE
+def load_data():
 
-if not data_path.exists():
-    raise FileNotFoundError(
-        f"Dataset not found: {DATA_FILE}. "
-        "Place the CSV file in the project folder."
-    )
+    if not DATA_PATH.exists():
+        raise FileNotFoundError(
+            "Please upload the Telco Customer Churn CSV file."
+        )
 
-df = pd.read_csv(data_path)
+    df = pd.read_csv(DATA_PATH)
 
-if df.empty:
-    raise ValueError("Dataset is empty.")
+    df = df.drop_duplicates().copy()
 
-if TARGET not in df.columns:
-    raise ValueError("Churn target column is missing.")
+    required = ["customerID", "Churn", "TotalCharges"]
 
-customer_ids = df["customerID"] if "customerID" in df.columns else None
+    for col in required:
+        if col not in df.columns:
+            raise ValueError(f"Missing column: {col}")
 
-df = df.drop(columns=["customerID"], errors="ignore")
+    customer_ids = df["customerID"].copy()
 
-if "TotalCharges" in df.columns:
     df["TotalCharges"] = pd.to_numeric(
         df["TotalCharges"], errors="coerce"
     )
 
-y = (
-    df[TARGET]
-    .astype(str)
-    .str.strip()
-    .map({"No": 0, "Yes": 1})
-)
+    y = df["Churn"].astype(str).str.strip().map({
+        "No": 0,
+        "Yes": 1
+    })
 
-if y.isna().any():
-    raise ValueError("Invalid values in Churn column.")
+    if y.isna().any():
+        raise ValueError("Invalid values found in Churn column.")
 
-X = df.drop(columns=[TARGET])
+    X = df.drop(columns=["Churn", "customerID"])
 
-numeric_features = X.select_dtypes(
-    include=np.number
-).columns.tolist()
+    return X, y.astype(int), customer_ids
 
-categorical_features = X.select_dtypes(
-    exclude=np.number
-).columns.tolist()
 
-numeric_pipeline = Pipeline([
-    ("imputer", SimpleImputer(strategy="median")),
-    ("scaler", StandardScaler())
-])
+def create_preprocessor(X):
 
-categorical_pipeline = Pipeline([
-    ("imputer", SimpleImputer(strategy="most_frequent")),
-    ("onehot", OneHotEncoder(handle_unknown="ignore"))
-])
+    numerical_features = X.select_dtypes(
+        include=np.number
+    ).columns.tolist()
 
-preprocessing = ColumnTransformer([
-    ("num", numeric_pipeline, numeric_features),
-    ("cat", categorical_pipeline, categorical_features)
-])
+    categorical_features = X.select_dtypes(
+        exclude=np.number
+    ).columns.tolist()
 
-X_train, X_test, y_train, y_test = train_test_split(
-    X,
-    y,
-    test_size=TEST_SIZE,
-    random_state=RANDOM_STATE,
-    stratify=y
-)
-
-models = {
-    "Logistic Regression": LogisticRegression(
-        max_iter=1000,
-        random_state=RANDOM_STATE
-    ),
-
-    "Random Forest": RandomForestClassifier(
-        n_estimators=200,
-        random_state=RANDOM_STATE,
-        class_weight="balanced",
-        n_jobs=-1
-    )
-}
-
-comparison_rows = []
-
-for model_name, classifier in models.items():
-
-    model = Pipeline([
-        ("preprocessing", clone(preprocessing)),
-        ("classifier", classifier)
+    numerical_pipeline = Pipeline([
+        ("imputer", SimpleImputer(strategy="median")),
+        ("scaler", StandardScaler())
     ])
 
-    model.fit(X_train, y_train)
+    categorical_pipeline = Pipeline([
+        ("imputer", SimpleImputer(strategy="most_frequent")),
+        ("encoder", OneHotEncoder(handle_unknown="ignore"))
+    ])
 
-    predictions = model.predict(X_test)
-    probabilities = model.predict_proba(X_test)[:, 1]
+    preprocessor = ColumnTransformer([
+        ("num", numerical_pipeline, numerical_features),
+        ("cat", categorical_pipeline, categorical_features)
+    ])
 
-    metrics = {
-        "model": model_name,
-        "accuracy": accuracy_score(y_test, predictions),
-        "precision": precision_score(
-            y_test, predictions, zero_division=0
+    return preprocessor
+
+
+def main():
+
+    X, y, customer_ids = load_data()
+
+    X_train, X_test, y_train, y_test = train_test_split(
+        X,
+        y,
+        test_size=TEST_SIZE,
+        random_state=RANDOM_STATE,
+        stratify=y
+    )
+
+    print("Dataset loaded successfully")
+    print("Total records:", len(X))
+    print("Training records:", len(X_train))
+    print("Testing records:", len(X_test))
+
+    models = {
+
+        "Logistic Regression": LogisticRegression(
+            max_iter=2000,
+            class_weight="balanced",
+            random_state=RANDOM_STATE
         ),
-        "recall": recall_score(
-            y_test, predictions, zero_division=0
-        ),
-        "f1_score": f1_score(
-            y_test, predictions, zero_division=0
-        ),
-        "roc_auc": roc_auc_score(y_test, probabilities)
+
+        "Random Forest": RandomForestClassifier(
+            n_estimators=400,
+            min_samples_leaf=2,
+            class_weight="balanced",
+            random_state=RANDOM_STATE,
+            n_jobs=-1
+        )
     }
 
-    comparison_rows.append(metrics)
+    reports_dir = BASE_DIR / "reports"
+    models_dir = BASE_DIR / "models"
 
-    predictions_df = X_test.copy()
+    reports_dir.mkdir(exist_ok=True)
+    models_dir.mkdir(exist_ok=True)
 
-    if customer_ids is not None:
-        predictions_df.insert(
+    results = []
+
+    for name, estimator in models.items():
+
+        print("\nTraining:", name)
+
+        pipeline = Pipeline([
+            ("preprocessor", create_preprocessor(X_train)),
+            ("classifier", estimator)
+        ])
+
+        pipeline.fit(X_train, y_train)
+
+        predictions = pipeline.predict(X_test)
+
+        probabilities = pipeline.predict_proba(X_test)[:, 1]
+
+        accuracy = accuracy_score(y_test, predictions)
+        precision = precision_score(
+            y_test, predictions, zero_division=0
+        )
+        recall = recall_score(
+            y_test, predictions, zero_division=0
+        )
+        f1 = f1_score(
+            y_test, predictions, zero_division=0
+        )
+        auc = roc_auc_score(y_test, probabilities)
+
+        results.append({
+            "Model": name,
+            "Accuracy": accuracy,
+            "Precision": precision,
+            "Recall": recall,
+            "F1 Score": f1,
+            "ROC AUC": auc
+        })
+
+        print("\nClassification Report:")
+        print(classification_report(
+            y_test,
+            predictions,
+            target_names=["No Churn", "Churn"],
+            zero_division=0
+        ))
+
+        print("Confusion Matrix:")
+        print(confusion_matrix(y_test, predictions))
+
+        safe_name = name.lower().replace(" ", "_")
+
+        export = X_test.copy()
+
+        export.insert(
             0,
             "customerID",
-            customer_ids.loc[X_test.index]
+            customer_ids.loc[X_test.index].to_numpy()
         )
 
-    predictions_df["actual_churn"] = y_test.to_numpy()
-    predictions_df["predicted_churn"] = predictions
-    predictions_df["churn_probability"] = probabilities
+        export["actual_churn"] = y_test.to_numpy()
+        export["predicted_churn"] = predictions
+        export["churn_probability"] = probabilities
 
-    safe_name = model_name.lower().replace(" ", "_")
+        export.to_csv(
+            reports_dir / f"{safe_name}_predictions.csv",
+            index=False
+        )
 
-    predictions_df.to_csv(
-        project_dir / f"{safe_name}_test_predictions.csv",
+        joblib.dump(
+            pipeline,
+            models_dir / f"{safe_name}_model.joblib"
+        )
+
+        pd.DataFrame(
+            confusion_matrix(y_test, predictions),
+            index=["Actual No Churn", "Actual Churn"],
+            columns=["Predicted No Churn", "Predicted Churn"]
+        ).to_csv(
+            reports_dir / f"{safe_name}_confusion_matrix.csv"
+        )
+
+    comparison = pd.DataFrame(results)
+
+    comparison.to_csv(
+        reports_dir / "model_comparison.csv",
         index=False
     )
 
-    joblib.dump(
-        model,
-        project_dir / f"{safe_name}_model.joblib"
-    )
+    print("\nFINAL MODEL COMPARISON")
+    print(comparison.to_string(index=False))
 
-    print(f"\n{model_name}")
+    print("\nAll reports saved successfully!")
+    print("Reports folder:", reports_dir)
+    print("Models folder:", models_dir)
 
-    for metric, value in metrics.items():
-        if metric != "model":
-            print(f"{metric}: {value:.4f}")
 
-results = pd.DataFrame(comparison_rows)
-
-results.to_csv(
-    project_dir / "model_comparison.csv",
-    index=False
-)
-
-print("\nTraining completed successfully!")
-print("Prediction files saved.")
-print("Model comparison saved.")
-print("Trained models saved.")
 if __name__ == "__main__":
     main()
+
+
+
+    
